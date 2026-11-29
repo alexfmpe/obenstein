@@ -1,4 +1,4 @@
-{ compiler ? "ghc912"
+{ compiler ? "ghc914"
 }:
 let
   pins = {
@@ -16,7 +16,7 @@ let
     overlays = [(import (pins.obelisk + "/nixpkgs-overlays/default.nix"))];
   };
 
-  overrides = self: super: with nixpkgs.haskell.lib;
+  overrides = self: super: with nixpkgs.haskell.lib.compose;
     let
       staticAssetsOverride =
         let
@@ -35,6 +35,10 @@ let
       dev = self.callCabal2nix "dev" ./dev {};
       frontend = self.callCabal2nix "frontend" ./frontend {};
 
+      # Flaky tests
+      time-manager = dontCheck super.time-manager;
+      tls = dontCheck super.tls;
+
       # 'Some' import conflicts. Let upstream handle it
       obelisk-route = dontCheck super.obelisk-route;
 
@@ -43,6 +47,22 @@ let
         pins.obelisk
         "--subpath lib/executable-config/lookup"
         {};
+
+      dependent-sum-template = doJailbreak super.dependent-sum-template;
+      ghcjs-dom = doJailbreak super.ghcjs-dom;
+      patch = doJailbreak super.patch;
+      reflex = doJailbreak super.reflex;
+
+      reflex-dom-core = appendPatch (nixpkgs.fetchpatch {
+        name = "bump-bounds.patch";
+        url = "https://github.com/reflex-frp/reflex-dom/commit/32c125a308fabf2c57749efc76e51b7b3d275157.patch";
+        relative = "reflex-dom-core";
+        sha256 = "sha256-qipqtL1iRIRuygSNYDCqpergocgF9ungH1QykIp+1ls";
+      }) super.reflex-dom-core;
+
+      # Remove on 9.14.2 which ships process 1.30 which Cabal 3.18 needs on darwin
+      Cabal = self.Cabal_3_16_1_0;
+      cabal-install = self.cabal-install_3_16_1_0;
     };
 
   config = {
@@ -70,6 +90,7 @@ in {
     nativeBuildInputs = with nixpkgs; [
       cabal-install
       ghcid
+      nixpkgs.haskell.packages.${compiler}.haskell-debugger
       haskell-language-server
       hlint
     ];

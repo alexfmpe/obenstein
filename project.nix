@@ -49,8 +49,8 @@ let
         packages = nixpkgs.haskell.packages // {
           "${compiler}" = nixpkgs.haskell.packages.${compiler}.override(old: {
             overrides = nixpkgs.lib.foldr nixpkgs.lib.composeExtensions  (_: _: {}) [
-              overrides
               (import (pins.obelisk + "/haskell-overlays/obelisk.nix"))
+              overrides
             ];
           });
         };

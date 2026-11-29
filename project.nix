@@ -20,14 +20,13 @@ let
     let
       staticAssetsOverride =
         let
-          name = "obelisk-generated-static";
           obelisk = import pins.obelisk {};
-          processed = (obelisk.processAssets { src = ./static; packageName = name; }).overrideAttrs (_: _: {
+          processed = (obelisk.processAssets { src = ./static; }).overrideAttrs (_: _: {
             # Otherwise defaults to obelisk-asset-manifest from bundled 8.10 package set and rebuilds the world
             nativeBuildInputs = [ nixpkgs.haskell.packages.${compiler}.obelisk-asset-manifest ];
           });
         in {
-          "${name}" = self.callCabal2nix name processed.haskellManifest {};
+          obelisk-generated-static = self.callCabal2nix "obelisk-generated-static" processed.haskellManifest {};
         };
 
     in staticAssetsOverride // {

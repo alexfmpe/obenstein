@@ -1,11 +1,11 @@
-{ compiler ? "ghc910"
+{ compiler ? "ghc912"
 }:
 let
   pins = {
-    # merge of https://github.com/NixOS/nixpkgs/pull/488406
+    # Merge of https://github.com/NixOS/nixpkgs/pull/588926
     nixpkgs = fetchTarball {
-      url = "https://github.com/NixOS/nixpkgs/archive/bd5580cf56affe8d8515dd50cedbdb467838954f.tar.gz";
-      sha256 = "sha256:006yhdl91ggk2hpq4y6wddzxzw5jdp0qrm9yrbwsa40g4274zld0";
+      url = "https://github.com/NixOS/nixpkgs/archive/91e8120f66d9b1e913e53d97ac4b20974f2cf196.tar.gz";
+      sha256 = "sha256-uRBNlJWqI5kxovbdMgHynFthg6E8OSIaeKHVMWzNkj4";
     };
 
     obelisk = import ./.obelisk/impl/thunk.nix;
@@ -16,7 +16,7 @@ let
     overlays = [(import (pins.obelisk + "/nixpkgs-overlays/default.nix"))];
   };
 
-  overrides = self: super:
+  overrides = self: super: with nixpkgs.haskell.lib;
     let
       staticAssetsOverride =
         let
@@ -35,6 +35,9 @@ let
       common = self.callCabal2nix "common" ./common {};
       dev = self.callCabal2nix "dev" ./dev {};
       frontend = self.callCabal2nix "frontend" ./frontend {};
+
+      # 'Some' import conflicts. Let upstream handle it
+      obelisk-route = dontCheck super.obelisk-route;
 
       obelisk-executable-config-lookup = self.callCabal2nixWithOptions
         "obelisk-executable-config-lookup"
